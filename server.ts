@@ -5,7 +5,7 @@ import { defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import { nextDelayMs } from "./src/cadence";
 import { hostContract, scannedPortSchema, type PortRoot, type ScannedPort } from "./src/contract";
-import { describe, urlFor } from "./src/labels";
+import { describe, heading, urlFor } from "./src/labels";
 
 export type { ScannedPort } from "./src/contract";
 
@@ -17,6 +17,7 @@ const groupSchema = z.object({
   environmentId: z.string(),
   hostId: z.string(),
   hostName: z.string().nullable(),
+  projectName: z.string().nullable(),
   name: z.string().nullable(),
   branchName: z.string().nullable(),
   path: z.string(),
@@ -113,8 +114,24 @@ export default async function plugin(bb: BbPluginApi) {
     string,
     { loadedAt: number; facts: EnvironmentFacts | null }
   >();
-  const hostNames = new Map<string, string>();
-  let hostNamesLoadedAt = 0;
+  /** id → name for a list that changes rarely, re-read at most every ENVIRONMENT_CACHE_MS. */
+  function nameLookup(what: string, load: () => Promise<{ id: string; name: string }[]>) {
+    const names = new Map<string, string>();
+    let loadedAt = 0;
+    return async (id: string): Promise<string | null> => {
+      if (Date.now() - loadedAt > ENVIRONMENT_CACHE_MS) {
+        try {
+          for (const entry of await load()) names.set(entry.id, entry.name);
+          loadedAt = Date.now();
+        } catch (cause) {
+          bb.log.debug(`${what} list unreadable: ${String(cause)}`);
+        }
+      }
+      return names.get(id) ?? null;
+    };
+  }
+  const hostName = nameLookup("host", () => bb.sdk.hosts.list());
+  const projectName = nameLookup("project", () => bb.sdk.projects.list({ includePersonal: true }));
 
   async function environmentFacts(
     environmentId: string,
@@ -141,20 +158,6 @@ export default async function plugin(bb: BbPluginApi) {
     }
     environmentCache.set(environmentId, { loadedAt: Date.now(), facts });
     return facts;
-  }
-
-  async function hostName(hostId: string): Promise<string | null> {
-    if (Date.now() - hostNamesLoadedAt > ENVIRONMENT_CACHE_MS) {
-      try {
-        for (const entry of await bb.sdk.hosts.list()) {
-          hostNames.set(entry.id, entry.name);
-        }
-        hostNamesLoadedAt = Date.now();
-      } catch (cause) {
-        bb.log.debug(`host list unreadable: ${String(cause)}`);
-      }
-    }
-    return hostNames.get(hostId) ?? null;
   }
 
   interface Workspace extends EnvironmentFacts {
@@ -248,6 +251,7 @@ export default async function plugin(bb: BbPluginApi) {
         environmentId: workspace.environmentId,
         hostId: workspace.hostId,
         hostName: await hostName(workspace.hostId),
+        projectName: await projectName(workspace.projectId),
         name: workspace.name,
         branchName: workspace.branchName,
         path: workspace.path,
@@ -256,8 +260,10 @@ export default async function plugin(bb: BbPluginApi) {
         ports: own.map((port) => ({ ...port, url: urlFor(port) })),
       });
     }
-    groups.sort((left, right) =>
-      (left.branchName ?? left.path).localeCompare(right.branchName ?? right.path),
+    groups.sort(
+      (left, right) =>
+        (left.projectName ?? "").localeCompare(right.projectName ?? "") ||
+        (left.branchName ?? left.path).localeCompare(right.branchName ?? right.path),
     );
     return {
       groups,
@@ -273,6 +279,7 @@ export default async function plugin(bb: BbPluginApi) {
       next.threadRowIcons,
       next.groups.map((group) => [
         group.environmentId,
+        group.projectName,
         group.branchName,
         group.threads.map((thread) => thread.id),
         group.ports.map((port) => [port.port, port.pid, port.label, port.container]),
@@ -351,7 +358,7 @@ export default async function plugin(bb: BbPluginApi) {
     if (value.groups.length === 0) return "No listening ports in any workspace.";
     const lines: string[] = [];
     for (const group of value.groups) {
-      lines.push(`${group.branchName ?? group.name ?? group.path}  (${group.path})`);
+      lines.push(`${heading(group)}  (${group.path})`);
       for (const role of ["app", "service", "internal"] as const) {
         const rows = group.ports.filter((port) => port.role === role);
         if (rows.length === 0) continue;

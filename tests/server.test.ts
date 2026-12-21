@@ -65,6 +65,12 @@ function host(
           return environment;
         },
       },
+      projects: {
+        list: async () => [
+          { id: "proj_1", name: "anton" },
+          { id: "proj_2", name: "website" },
+        ],
+      },
       hosts: {
         list: async () => [
           { id: "host_1", name: "Laptop" },
@@ -94,6 +100,7 @@ describe("bb ports list", () => {
     expect(snapshot.groups).toHaveLength(1);
     expect(snapshot.groups[0].environmentId).toBe("env_a");
     expect(snapshot.groups[0].hostName).toBe("Laptop");
+    expect(snapshot.groups[0].projectName).toBe("anton");
     expect(snapshot.groups[0].threads).toEqual([
       { id: "thr_1", title: "Feature work" },
       { id: "thr_2", title: "Second thread" },
@@ -176,7 +183,7 @@ describe("bb ports list", () => {
     const result = await harness.behavior.runCli(["list"]);
     expect(result.stdout).toBe(
       [
-        "bb/feature  (/w/env_a/repo)",
+        "anton · bb/feature  (/w/env_a/repo)",
         "  8080   http://localhost:8080  anton",
         "  service:",
         "  5432   http://localhost:5432  docker/repo-postgres-1",

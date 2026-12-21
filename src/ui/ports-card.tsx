@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { MouseEvent } from "react";
 import { useBbNavigate, useRealtime, useRpc, useSettings } from "@get-bb/plugin-sdk/app";
 import type { PortGroup, PortSnapshot, rpcContract } from "../../server";
-import { pillName } from "../labels";
+import { heading, pillName, worktreeName } from "../labels";
 import { Icon } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
@@ -127,8 +127,13 @@ function GroupRow({
     <li className="py-2">
       <div className="flex items-baseline gap-2">
         <Icon name="GitBranch" className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className="min-w-0 flex-1 truncate text-xs font-medium">
-          {group.branchName ?? group.name ?? group.path}
+        <span className="flex min-w-0 flex-1 items-baseline gap-1 text-xs" title={heading(group)}>
+          {group.projectName === null ? null : (
+            <span className="max-w-[45%] shrink-0 truncate text-muted-foreground">
+              {group.projectName} ·
+            </span>
+          )}
+          <span className="min-w-0 truncate font-medium">{worktreeName(group)}</span>
         </span>
         {!showHost || group.hostName === null ? null : (
           <span className="shrink-0 text-[10px] text-muted-foreground">{group.hostName}</span>

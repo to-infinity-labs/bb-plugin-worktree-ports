@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-worktree-ports",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Show the ports listening in each BB worktree, in the sidebar",
   "license": "MIT",
   "author": "xlightxyearx",
@@ -33,7 +33,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@get-bb/plugin-sdk": "0.6.15",
+    "@get-bb/plugin-sdk": "0.6.255",
     "@testing-library/react": "^16.3.3",
     "@types/better-sqlite3": "^7.6.12",
     "@types/node": "^22.0.0",
@@ -46,7 +46,7 @@
     "jsdom": "^29.1.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "tailwind-merge": "^3.4.0",
+    "tailwind-merge": "^3.7.3",
     "typescript": "^5.7.0",
     "vitest": "^3.2.4"
   },

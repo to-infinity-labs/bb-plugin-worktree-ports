@@ -18,6 +18,7 @@ const SNAPSHOT: PortSnapshot = {
       environmentId: "env_a",
       hostId: "host_1",
       hostName: "Laptop",
+      projectName: "anton",
       name: null,
       branchName: "bb/feature",
       path: "/w/env_a/repo",
@@ -133,6 +134,27 @@ describe("ports card", () => {
     expect(await slot.findByText("5432")).toBeTruthy();
     expect(await slot.findByText("claude")).toBeTruthy();
     expect(await slot.findByLabelText("Open http://localhost:63493")).toBeTruthy();
+  });
+
+  it("heads each worktree with its project, so a shared branch name is not ambiguous", async () => {
+    const group = SNAPSHOT.groups[0]!;
+    const slot = card(undefined, {
+      ...SNAPSHOT,
+      groups: [
+        { ...group, branchName: "main" },
+        { ...group, environmentId: "env_b", projectName: "website", branchName: "main" },
+      ],
+    });
+    expect(await slot.findByText("anton ·")).toBeTruthy();
+    expect(await slot.findByText("website ·")).toBeTruthy();
+    expect(await slot.findByTitle("website · main")).toBeTruthy();
+  });
+
+  it("falls back to the branch alone when the project is unknown", async () => {
+    const group = SNAPSHOT.groups[0]!;
+    const slot = card(undefined, { ...SNAPSHOT, groups: [{ ...group, projectName: null }] });
+    expect(await slot.findByTitle("bb/feature")).toBeTruthy();
+    expect(slot.queryByText("anton ·")).toBeNull();
   });
 
   it("names the machine only when worktrees span more than one", async () => {

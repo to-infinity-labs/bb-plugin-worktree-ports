@@ -22,3 +22,21 @@ export function pillName(port: ScannedPort): string {
   if (port.source === "docker" || port.role === "service") return serviceNameFor(port);
   return port.processName;
 }
+
+interface Heading {
+  projectName: string | null;
+  branchName: string | null;
+  name: string | null;
+  path: string;
+}
+
+/** What a worktree is called on its own: the branch, else the environment or its path. */
+export function worktreeName(group: Heading): string {
+  return group.branchName ?? group.name ?? group.path;
+}
+
+/** "anton-go · bb/feature": branch names like `main` repeat across projects. */
+export function heading(group: Heading): string {
+  const worktree = worktreeName(group);
+  return group.projectName === null ? worktree : `${group.projectName} · ${worktree}`;
+}

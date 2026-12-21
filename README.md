@@ -33,8 +33,9 @@ the background — reparented to PID 1, no controlling terminal — is still fou
 
 ## Surfaces
 
-- **Sidebar footer** — a disclosure grouped by worktree: branch, thread, then
-  one accent-blue pill per app port showing its name and port (`node :5173`).
+- **Sidebar footer** — a disclosure grouped by worktree: project and branch
+  (`anton · main`), thread, then one accent-blue pill per app port showing its
+  name and port (`node :5173`).
   Services and internal listeners sit behind a muted "7 services, 1 internal"
   toggle, expanded by default only when a worktree has no app port. Hovering
   a pill lights it and shows a stop control at its edge.
